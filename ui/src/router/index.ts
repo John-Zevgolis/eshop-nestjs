@@ -44,6 +44,10 @@ const router = createRouter({
     },
     { path: '/login', component: LoginView, meta: { hideLayout: true } },
     { path: '/signup', component: SignupView, meta: { hideLayout: true } },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/',
+    },
   ],
 });
 

@@ -1,0 +1,21 @@
+services:
+  backend:
+    build:
+      context: ./api
+    container_name: eshop-backend
+    ports:
+      - '8080:8080'
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+
+  frontend:
+    build:
+      context: ./ui
+    container_name: eshop-frontend
+    ports:
+      - '80:80'
+    depends_on:
+      - backend
