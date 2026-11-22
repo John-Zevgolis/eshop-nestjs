@@ -1,58 +1,58 @@
 package com.eshop.controllers;
 
-import com.eshop.models.Product;
+import com.eshop.repositories.ProductRepository;
 import io.javalin.http.Context;
-import io.javalin.http.HttpStatus;
-
-import javax.sql.DataSource;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.SQLException;
 import java.util.Map;
 
 public class ProductController {
+    private final ProductRepository productRepository;
 
-    private final DataSource dataSource;
-
-    public ProductController(DataSource dataSource) {
-        this.dataSource = dataSource;
+    public ProductController(ProductRepository productRepository) {
+        this.productRepository = productRepository;
     }
 
     public void getAll(Context ctx) {
-        String sql = """
-                SELECT id, title, description, price, image, category_id
-                FROM products
-                ORDER BY id ASC
-                """;
+        String categoryParam = ctx.queryParam("category_id");
 
-        List<Product> products = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-            PreparedStatement stmt = conn.prepareStatement(sql);
-            ResultSet rs = stmt.executeQuery()) {
-
-            while (rs.next()) {
-                int rawCategoryId = rs.getInt("category_id");
-                Integer categoryId = rs.wasNull() ? null : rawCategoryId;
-
-                products.add(new Product(
-                        rs.getInt("id"),
-                        rs.getString("title"),
-                        rs.getString("description"),
-                        rs.getBigDecimal("price"),
-                        rs.getString("image"),
-                        categoryId
-                ));
+        try {
+            if (categoryParam != null && !categoryParam.isBlank()) {
+                int categoryId;
+                try {
+                    categoryId = Integer.parseInt(categoryParam);
+                } catch (NumberFormatException e) {
+                    ctx.status(400).json(Map.of("error", "Invalid category_id"));
+                    return;
+                }
+                ctx.json(productRepository.findByCategoryId(categoryId));
+                return;
             }
 
-            ctx.json(products);
-        } catch (Exception e) {
-            ctx.status(HttpStatus.INTERNAL_SERVER_ERROR).json(Map.of(
-                    "error", "Failed to fetch products",
-                    "message", e.getMessage()
-            ));
+            ctx.json(productRepository.findAll());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            ctx.status(500).json(Map.of("error", "Database error while fetching products"));
+        }
+    }
+
+    public void getById(Context ctx) {
+        int id;
+        try {
+            id = Integer.parseInt(ctx.pathParam("id"));
+        } catch (NumberFormatException e) {
+            ctx.status(400).json(Map.of("error", "Invalid product id"));
+            return;
+        }
+
+        try {
+            productRepository.findById(id)
+                .ifPresentOrElse(
+                    ctx::json,
+                    () -> ctx.status(404).json(Map.of("error", "Product not found"))
+                );
+        } catch (SQLException e) {
+            e.printStackTrace();
+            ctx.status(500).json(Map.of("error", "Database error while fetching product"));
         }
     }
 }

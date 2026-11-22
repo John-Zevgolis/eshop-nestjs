@@ -8,5 +8,6 @@ public record Product(
     String description,
     BigDecimal price,
     String image,
-    Integer categoryId
+    Integer categoryId,
+    String categoryName
 ) {}
