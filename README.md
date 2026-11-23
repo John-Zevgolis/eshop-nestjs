@@ -76,41 +76,6 @@ Sensitive credentials and environment-specific settings are injected at runtime 
 * `DB_URL`, `DB_USER`, `DB_PASSWORD` — TiDB Cloud connection parameters
 * `JWT_SECRET` — Secret key for authentication token signing
 
-## Local Development
-
-### Prerequisites
-
-* **Docker** & **Docker Compose** (v2)
-* A **TiDB Cloud** cluster (free tier) or any MySQL-compatible database instance
-
-### Setup & Run
-
-```bash
-# 1. Clone the repository
-git clone https://gitlab.com/devops7332747/eshop.git
-cd eshop
-
-# 2. Create a local .env file from the template and fill in your TiDB Cloud credentials
-cp .env.example .env
-
-# 3. Build and start the containers
-docker compose up -d --build
-```
-
-Example `.env` variables:
-
-```env
-DB_URL=jdbc:mysql://<your-tidb-host>:4000/eshop?sslMode=VERIFY_IDENTITY
-DB_USER=<your-tidb-username>
-DB_PASSWORD=<your-tidb-password>
-JWT_SECRET=<your-jwt-secret>
-```
-
-Once running, access the application locally at:
-
-* **Frontend:** `http://localhost`
-* **Backend API:** `http://localhost:8080`
-
 ## Roadmap
 
 * [ ] **Infrastructure as Code (IaC):** Provision and manage the DigitalOcean Droplet, Cloud Firewalls, and SSH keys declaratively using **Terraform**.
