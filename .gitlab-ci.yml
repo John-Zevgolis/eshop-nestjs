@@ -1,0 +1,43 @@
+variables:
+  BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA
+  FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages:
+  - test
+  - build
+
+test_frontend:
+  image: node:22-alpine
+  stage: test
+  script:
+    - cd ui
+    - npm ci
+    - npm run test:run
+    - npm run build
+
+build_backend:
+  image: docker:29
+  services:
+    - docker:29-dind
+  stage: build
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $BACKEND_IMAGE ./api/
+    - docker push $BACKEND_IMAGE
+
+build_frontend:
+  image: docker:29
+  services:
+    - docker:29-dind
+  stage: build
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $FRONTEND_IMAGE ./ui/
+    - docker push $FRONTEND_IMAGE
