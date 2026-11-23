@@ -1,6 +1,8 @@
 variables:
+  DOCKER_TLS_CERTDIR: '/certs'
   BACKEND_IMAGE: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA
   FRONTEND_IMAGE: $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
+  SERVER_HOST: 143.110.172.228
 
 workflow:
   rules:
@@ -10,6 +12,8 @@ workflow:
 stages:
   - test
   - build
+  - deploy_review
+  - deploy_prod
 
 test_frontend:
   image: node:22-alpine
@@ -41,3 +45,54 @@ build_frontend:
   script:
     - docker build -t $FRONTEND_IMAGE ./ui/
     - docker push $FRONTEND_IMAGE
+
+deploy_review:
+  image: docker:29
+  services:
+    - docker:29-dind
+  stage: deploy_review
+  rules:
+    - if: $CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    url: http://$SERVER_HOST:81
+  before_script:
+    - chmod u=r,go= "$SSH_KEY"
+  script:
+    - |
+      ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" root@$SERVER_HOST "mkdir -p /opt/eshop-dev"
+      scp -o StrictHostKeyChecking=no -i "$SSH_KEY" docker-compose.dev.yml root@$SERVER_HOST:/opt/eshop-dev/docker-compose.yml
+      ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" root@$SERVER_HOST "
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
+        cd /opt/eshop-dev &&
+        export DB_URL='$DB_URL' DB_USER='$DB_USER' DB_PASSWORD='$DB_PASSWORD' &&
+        export BACKEND_IMAGE=$BACKEND_IMAGE FRONTEND_IMAGE=$FRONTEND_IMAGE &&
+        docker compose down --remove-orphans &&
+        docker compose pull &&
+        docker compose up -d
+      "
+deploy_prod:
+  image: docker:29
+  services:
+    - docker:29-dind
+  stage: deploy_prod
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+  environment:
+    name: production
+    url: http://$SERVER_HOST:80
+  before_script:
+    - chmod u=r,go= "$SSH_KEY"
+  script:
+    - |
+      ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" root@$SERVER_HOST "mkdir -p /opt/eshop-prod"
+      scp -o StrictHostKeyChecking=no -i "$SSH_KEY" docker-compose.prod.yml root@$SERVER_HOST:/opt/eshop-prod/docker-compose.yml
+      ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" root@$SERVER_HOST "
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
+        cd /opt/eshop-prod &&
+        export DB_URL='$DB_URL' DB_USER='$DB_USER' DB_PASSWORD='$DB_PASSWORD' &&
+        export BACKEND_IMAGE=$BACKEND_IMAGE FRONTEND_IMAGE=$FRONTEND_IMAGE &&
+        docker compose down --remove-orphans &&
+        docker compose pull &&
+        docker compose up -d
+      "
