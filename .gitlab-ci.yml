@@ -55,7 +55,7 @@ deploy_review:
     - if: $CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH
   environment:
     name: preview/$CI_COMMIT_REF_SLUG
-    url: http://$SERVER_HOST:81
+    url: http://$SERVER_HOST:5173
   before_script:
     - chmod u=r,go= "$SSH_KEY"
   script:
@@ -80,7 +80,7 @@ deploy_prod:
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
   environment:
     name: production
-    url: http://$SERVER_HOST:80
+    url: https://my-eshop.duckdns.org
   before_script:
     - chmod u=r,go= "$SSH_KEY"
   script:
