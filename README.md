@@ -77,7 +77,7 @@ All services, environments, and the reverse proxy coexist on the same host witho
 ### SSL / HTTPS & Reverse Proxy Architecture
 
 - **Custom Domain & DNS:** Configured a dynamic DNS hostname (`my-eshop.duckdns.org`) pointing to the DigitalOcean Droplet's public IPv4 address.
-- **Zero-Downtime Proxy Layer:** **Nginx Proxy Manager** runs as a standalone persistent container (`--restart unless-stopped`) backed by Docker volumes (`vpm_data` and `npm_ssl`), decoupled from application deployments so SSL certificates remain intact across CI/CD runs.
+- **Zero-Downtime Proxy Layer:** **Nginx Proxy Manager** runs as a standalone persistent container (`--restart unless-stopped`) backed by Docker volumes (`npm_data` and `npm_ssl`), decoupled from application deployments so SSL certificates remain intact across CI/CD runs.
 - **TLS Termination & HSTS/Force SSL:** Provisioned a free **Let's Encrypt** SSL certificate for `my-eshop.duckdns.org` with automatic HTTP-to-HTTPS redirection (`Force SSL`), forwarding decrypted traffic internally to `eshop-frontend-prod` on port `3000`.
 
 ## Configuration & Secrets Management
