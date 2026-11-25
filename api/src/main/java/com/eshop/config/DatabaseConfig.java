@@ -21,7 +21,7 @@ public final class DatabaseConfig {
         String password = getValue("DB_PASSWORD", env);
 
         if (url == null || user == null || password == null) {
-            throw new IllegalStateException("Missing required database configuration: TIDB_URL, TIDB_USER, or TIDB_PASSWORD");
+            throw new IllegalStateException("Missing required database configuration: DB_URL, DB_USER, or DB_PASSWORD");
         }
 
         HikariConfig config = new HikariConfig();

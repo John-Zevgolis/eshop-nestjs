@@ -17,10 +17,13 @@ const makeRouter = () =>
   });
 
 describe('CheckoutView', () => {
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
   });
 
   it('sends Bearer token when placing an order and clears cart on success', async () => {
@@ -28,9 +31,16 @@ describe('CheckoutView', () => {
     await router.push('/checkout');
     await router.isReady();
 
+    localStorage.setItem(
+      'eshop_cart_user_1',
+      JSON.stringify([
+        { id: 10, title: 'Book', price: 20, quantity: 1, image: null },
+      ]),
+    );
+
     const store = useShopStore();
     store.setAuth({ id: 1, username: 'john' }, 'test-jwt-token');
-    store.addToCart({ id: 10, title: 'Book', price: 20, image: null });
+    await flushPromises();
 
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
@@ -44,7 +54,7 @@ describe('CheckoutView', () => {
 
     const wrapper = mount(CheckoutView, {
       global: {
-        plugins: [router],
+        plugins: [pinia, router],
       },
     });
 

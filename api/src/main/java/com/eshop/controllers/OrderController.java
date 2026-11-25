@@ -3,12 +3,15 @@ package com.eshop.controllers;
 import com.eshop.repositories.OrderRepository;
 import com.eshop.security.JwtService;
 import io.javalin.http.Context;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.jdbi.v3.core.JdbiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class OrderController {
+    private static final Logger log = LoggerFactory.getLogger(OrderController.class);
     private static final Pattern EXPIRY_PATTERN = Pattern.compile("^(0[1-9]|1[0-2])/\\d{2}$");
     private static final Pattern CVV_PATTERN = Pattern.compile("^\\d{3}$");
 
@@ -85,10 +88,16 @@ public class OrderController {
                 "message", "Your order has been placed successfully! Redirecting...",
                 "redirect", "/"
             ));
-        } catch (SQLException e) {
+        } catch (IllegalArgumentException e) {
+            ctx.status(400).json(Map.of(
+                "status", "error",
+                "message", e.getMessage()
+            ));
+        } catch (JdbiException e) {
+            log.error("Database error while creating order for userId={}", authenticatedUserId, e);
             ctx.status(500).json(Map.of(
                 "status", "error",
-                "message", "Database error: " + e.getMessage()
+                "message", "Database error while creating order."
             ));
         }
     }

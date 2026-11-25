@@ -20,13 +20,15 @@ export interface AuthUser {
   username: string;
 }
 
-const STORAGE_CART_KEY = 'eshop_cart';
 const STORAGE_USER_KEY = 'eshop_user';
 const STORAGE_TOKEN_KEY = 'eshop_token';
 
-const loadCart = (): CartItem[] => {
+const cartKeyFor = (user: AuthUser | null) =>
+  user ? `eshop_cart_user_${user.id}` : 'eshop_cart_guest';
+
+const loadCartForUser = (user: AuthUser | null): CartItem[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_CART_KEY);
+    const raw = localStorage.getItem(cartKeyFor(user));
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
@@ -51,10 +53,10 @@ const loadToken = (): string | null => {
 };
 
 export const useShopStore = defineStore('shop', () => {
-  const cartItems = ref<CartItem[]>(loadCart());
-  const isCartOpen = ref(false);
   const currentUser = ref<AuthUser | null>(loadUser());
   const token = ref<string | null>(loadToken());
+  const cartItems = ref<CartItem[]>(loadCartForUser(currentUser.value));
+  const isCartOpen = ref(false);
 
   const isAuthenticated = computed(() =>
     Boolean(token.value && currentUser.value),
@@ -128,21 +130,25 @@ export const useShopStore = defineStore('shop', () => {
     }
   };
 
-  watch(
-    cartItems,
-    (val) => {
-      localStorage.setItem(STORAGE_CART_KEY, JSON.stringify(val));
-    },
-    { deep: true },
-  );
-
-  watch(currentUser, (val) => {
+  watch(currentUser, (val, oldVal) => {
     if (val) {
       localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(val));
     } else {
       localStorage.removeItem(STORAGE_USER_KEY);
     }
+
+    if (val?.id !== oldVal?.id) {
+      cartItems.value = loadCartForUser(val);
+    }
   });
+
+  watch(
+    cartItems,
+    (val) => {
+      localStorage.setItem(cartKeyFor(currentUser.value), JSON.stringify(val));
+    },
+    { deep: true },
+  );
 
   watch(token, (val) => {
     if (val) {

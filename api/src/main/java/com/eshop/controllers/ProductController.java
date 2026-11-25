@@ -2,8 +2,8 @@ package com.eshop.controllers;
 
 import com.eshop.repositories.ProductRepository;
 import io.javalin.http.Context;
-import java.sql.SQLException;
 import java.util.Map;
+import org.jdbi.v3.core.JdbiException;
 
 public class ProductController {
     private final ProductRepository productRepository;
@@ -29,7 +29,7 @@ public class ProductController {
             }
 
             ctx.json(productRepository.findAll());
-        } catch (SQLException e) {
+        } catch (JdbiException e) {
             e.printStackTrace();
             ctx.status(500).json(Map.of("error", "Database error while fetching products"));
         }
@@ -50,7 +50,7 @@ public class ProductController {
                     ctx::json,
                     () -> ctx.status(404).json(Map.of("error", "Product not found"))
                 );
-        } catch (SQLException e) {
+        } catch (JdbiException e) {
             e.printStackTrace();
             ctx.status(500).json(Map.of("error", "Database error while fetching product"));
         }

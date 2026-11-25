@@ -3,15 +3,11 @@ package com.eshop.controllers;
 import com.eshop.repositories.UserRepository;
 import com.eshop.security.JwtService;
 import io.javalin.http.Context;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.sql.SQLException;
-import java.util.Base64;
+import org.jdbi.v3.core.JdbiException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
+import at.favre.lib.crypto.bcrypt.BCrypt;
 
 public class AuthController {
     private static final int MIN_PASSWORD_LENGTH = 6;
@@ -96,7 +92,7 @@ public class AuthController {
                     "username", username
                 )
             ));
-        } catch (SQLException e) {
+        } catch (JdbiException e) {
             ctx.status(500).json(Map.of(
                 "success", false,
                 "errors", Map.of(),
@@ -156,7 +152,7 @@ public class AuthController {
                     "username", user.getUsername()
                 )
             ));
-        } catch (SQLException e) {
+        } catch (JdbiException e) {
             ctx.status(500).json(Map.of(
                 "success", false,
                 "errors", Map.of(),
@@ -166,35 +162,14 @@ public class AuthController {
     }
 
     private String hashPassword(String password) {
-        try {
-            byte[] salt = new byte[16];
-            new SecureRandom().nextBytes(salt);
-
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update(salt);
-            byte[] hashed = md.digest(password.getBytes(StandardCharsets.UTF_8));
-
-            return Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(hashed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
+        return BCrypt.withDefaults().hashToString(12, password.toCharArray());
     }
 
     private boolean verifyPassword(String rawPassword, String storedHash) {
-        if (storedHash == null || !storedHash.contains(":")) {
+        if (storedHash == null || storedHash.isBlank()) {
             return false;
         }
-        String[] parts = storedHash.split(":", 2);
-        byte[] salt = Base64.getDecoder().decode(parts[0]);
-        byte[] expectedHash = Base64.getDecoder().decode(parts[1]);
-
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update(salt);
-            byte[] actualHash = md.digest(rawPassword.getBytes(StandardCharsets.UTF_8));
-            return MessageDigest.isEqual(actualHash, expectedHash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
+        BCrypt.Result result = BCrypt.verifyer().verify(rawPassword.toCharArray(), storedHash);
+        return result.verified;
     }
 }

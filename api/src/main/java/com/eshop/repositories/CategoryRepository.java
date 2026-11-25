@@ -1,59 +1,41 @@
 package com.eshop.repositories;
 
 import com.eshop.models.Category;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.sql.DataSource;
+import org.jdbi.v3.core.Jdbi;
 
 public class CategoryRepository {
-    private final DataSource dataSource;
+    private final Jdbi jdbi;
 
     public CategoryRepository(DataSource dataSource) {
-        this.dataSource = dataSource;
+        this.jdbi = Jdbi.create(dataSource);
     }
 
-    public List<Category> findAll() throws SQLException {
-        String sql = "SELECT id, name FROM categories ORDER BY id ASC";
-        List<Category> categories = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-
-            while (rs.next()) {
-                categories.add(new Category(
-                    rs.getInt("id"),
-                    rs.getString("name")
-                ));
-            }
-        }
-
-        return categories;
+    private Category mapCategory(ResultSet rs) throws SQLException {
+        return new Category(
+            rs.getInt("id"),
+            rs.getString("name")
+        );
     }
 
-    public Optional<Category> findById(int id) throws SQLException {
-        String sql = "SELECT id, name FROM categories WHERE id = ?";
+    public List<Category> findAll() {
+        return jdbi.withHandle(handle ->
+            handle.createQuery("SELECT id, name FROM categories ORDER BY id ASC")
+                .map((rs, ctx) -> mapCategory(rs))
+                .list()
+        );
+    }
 
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-
-            stmt.setInt(1, id);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.of(new Category(
-                        rs.getInt("id"),
-                        rs.getString("name")
-                    ));
-                }
-            }
-        }
-
-        return Optional.empty();
+    public Optional<Category> findById(int id) {
+        return jdbi.withHandle(handle ->
+            handle.createQuery("SELECT id, name FROM categories WHERE id = :id")
+                .bind("id", id)
+                .map((rs, ctx) -> mapCategory(rs))
+                .findFirst()
+        );
     }
 }
