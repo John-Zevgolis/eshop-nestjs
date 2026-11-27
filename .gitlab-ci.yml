@@ -65,7 +65,7 @@ deploy_review:
       ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" root@$SERVER_HOST "
         docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
         cd /opt/eshop-dev &&
-        export DB_URL='$DB_URL' DB_USER='$DB_USER' DB_PASSWORD='$DB_PASSWORD' &&
+        export DB_URL='$DB_URL' DB_USER='$DB_USER' DB_PASSWORD='$DB_PASSWORD' JWT_SECRET='$JWT_SECRET' &&
         export BACKEND_IMAGE=$BACKEND_IMAGE FRONTEND_IMAGE=$FRONTEND_IMAGE &&
         docker compose down --remove-orphans &&
         docker compose pull &&
@@ -90,7 +90,7 @@ deploy_prod:
       ssh -o StrictHostKeyChecking=no -i "$SSH_KEY" root@$SERVER_HOST "
         docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
         cd /opt/eshop-prod &&
-        export DB_URL='$DB_URL' DB_USER='$DB_USER' DB_PASSWORD='$DB_PASSWORD' &&
+        export DB_URL='$DB_URL' DB_USER='$DB_USER' DB_PASSWORD='$DB_PASSWORD' JWT_SECRET='$JWT_SECRET' &&
         export BACKEND_IMAGE=$BACKEND_IMAGE FRONTEND_IMAGE=$FRONTEND_IMAGE &&
         docker compose down --remove-orphans &&
         docker compose pull &&

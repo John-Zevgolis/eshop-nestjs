@@ -35,6 +35,12 @@
               placeholder="e.g. John Doe"
               class="w-full p-2 border border-gray-200 rounded-md text-sm focus:ring-2 focus:ring-slate-900"
             />
+            <span
+              v-if="errors.cardName"
+              class="text-xs text-red-600 mt-1 block"
+            >
+              {{ errors.cardName }}
+            </span>
           </div>
 
           <div>
@@ -50,6 +56,12 @@
               inputmode="numeric"
               class="w-full p-2 border border-gray-200 rounded-md text-sm focus:ring-2 focus:ring-slate-900"
             />
+            <span
+              v-if="errors.cardNumber"
+              class="text-xs text-red-600 mt-1 block"
+            >
+              {{ errors.cardNumber }}
+            </span>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
@@ -66,6 +78,12 @@
                 inputmode="numeric"
                 class="w-full p-2 border border-gray-200 rounded-md text-sm"
               />
+              <span
+                v-if="errors.cardExpiry"
+                class="text-xs text-red-600 mt-1 block"
+              >
+                {{ errors.cardExpiry }}
+              </span>
             </div>
 
             <div>
@@ -80,6 +98,12 @@
                 inputmode="numeric"
                 class="w-full p-2 border border-gray-200 rounded-md text-sm"
               />
+              <span
+                v-if="errors.cardCvv"
+                class="text-xs text-red-600 mt-1 block"
+              >
+                {{ errors.cardCvv }}
+              </span>
             </div>
           </div>
 
@@ -165,8 +189,16 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { useShopStore } from '@/stores/shop';
 
+interface CheckoutErrors {
+  cardName?: string;
+  cardNumber?: string;
+  cardExpiry?: string;
+  cardCvv?: string;
+}
+
 interface CheckoutResponse {
   status: 'success' | 'error';
+  errors?: CheckoutErrors;
   message?: string;
   redirect?: string;
 }
@@ -184,6 +216,7 @@ const cardNumber = ref('');
 const cardExpiry = ref('');
 const cardCvv = ref('');
 
+const errors = ref<CheckoutErrors>({});
 const statusMessage = ref('');
 const isSuccess = ref(false);
 const isSubmitting = ref(false);
@@ -214,6 +247,7 @@ const handleCardExpiryInput = (e: Event) => {
 };
 
 const handleSubmit = async () => {
+  errors.value = {};
   statusMessage.value = '';
   isSuccess.value = false;
 
@@ -270,8 +304,10 @@ const handleSubmit = async () => {
       }, 3000);
     } else {
       isSuccess.value = false;
+      errors.value = data.errors || {};
       statusMessage.value =
-        data.message || 'An error occurred. Please try again.';
+        data.message ||
+        (data.errors ? '' : 'An error occurred. Please try again.');
     }
   } catch {
     isSuccess.value = false;

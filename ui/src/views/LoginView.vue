@@ -118,7 +118,7 @@ const handleSubmit = async () => {
 
     const data: LoginResponse = await res.json();
 
-    if (res.ok && data.success && data.user && data.token) {
+    if (res.ok && data.user && data.token) {
       isSuccess.value = true;
       generalMessage.value = data.message || 'Login successful!';
 
@@ -130,8 +130,8 @@ const handleSubmit = async () => {
         data.token,
       );
 
-      router.push(data.redirect || '/catalog');
-    } else if (res.ok && data.success) {
+      router.push('/catalog');
+    } else if (res.ok) {
       isSuccess.value = false;
       generalMessage.value = 'Missing authentication token from server.';
     } else {
