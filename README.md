@@ -6,36 +6,7 @@ A production-ready, containerized full-stack e-commerce application featuring an
 
 The system follows a decoupled, stateless client-server architecture packaged as lightweight Docker containers and deployed to a Linux cloud VM, backed by a managed **TiDB Cloud** (MySQL-compatible) cluster. Incoming traffic to production is routed through **Nginx Proxy Manager** on ports `80`/`443` with automatic HTTPS termination via **Let's Encrypt** and a **DuckDNS** custom domain.
 
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│                             GitLab CI/CD                             │
-│    [Test (Jest/Vitest)] ───▶ [Build & Push Images] ───▶ [Deploy SSH]│
-└──────────────────────────────────┬───────────────────────────────────┘
-                                   │
-                       GitLab Container Registry
-                                   │
-                                   ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│                    DigitalOcean Droplet (Ubuntu)                     │
-│                                                                      │
-│  ┌────────────────────────────────────────────────────────────────┐  │
-│  │  Nginx Proxy Manager (Reverse Proxy & Let's Encrypt SSL)       │  │
-│  │  [https://my-eshop.duckdns.org](https://my-eshop.duckdns.org) (:80/:443) ──▶ :3000             │  │
-│  └────────────────────────────────┬───────────────────────────────┘  │
-│                                   │                                  │
-│  ┌────────────────────────────────▼──┐ ┌──────────────────────────┐  │
-│  │          Production Stack         │ │     Dev / Preview Stack  │  │
-│  │  • Frontend (Vue)    :3000        │ │  • Frontend (Vue)  :5173 │  │
-│  │  • Backend (NestJS)  :8080        │ │  • Backend (NestJS):8081 │  │
-│  └────────────────┬──────────────────┘ └────────────┬─────────────┘  │
-└───────────────────┼──────────────────────────────────┼────────────────┘
-                    │                                  │
-                    └─────────────────┬────────────────┘
-                                      ▼
-                    ┌──────────────────────────────────┐
-                    │     TiDB Cloud (Managed MySQL)   │
-                    └──────────────────────────────────┘
-```
+![E-Shop Architecture](docs/images/architecture.png)
 
 ### Tech Stack
 
@@ -65,14 +36,14 @@ The `.gitlab-ci.yml` pipeline automates testing, image building, and remote depl
 
 All services, environments, and the reverse proxy coexist on the same host without port collisions:
 
-| Layer / Environment | Service | Container Name | Host Port | Container Port | Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Reverse Proxy** | Nginx Proxy Manager | `npm` | `80`, `443` | `80`, `443` | Public HTTP/HTTPS entrypoint (`https://my-eshop.duckdns.org`) |
-| **Reverse Proxy** | NPM Admin UI | `npm` | `81` | `81` | Web dashboard for proxy & SSL management |
-| **Production** | Frontend | `eshop-frontend-prod` | `3000` | `80` | Internal upstream behind NPM (`Force SSL` enabled) |
-| **Production** | Backend | `eshop-backend-prod` | `8080` | `8080` | Production NestJS REST API |
-| **Dev / Preview** | Frontend | `eshop-frontend-dev` | `5173` | `80` | Preview UI build |
-| **Dev / Preview** | Backend | `eshop-backend-dev` | `8081` | `8080` | Preview NestJS REST API |
+| Layer / Environment | Service             | Container Name        | Host Port   | Container Port | Notes                                                         |
+| :------------------ | :------------------ | :-------------------- | :---------- | :------------- | :------------------------------------------------------------ |
+| **Reverse Proxy**   | Nginx Proxy Manager | `npm`                 | `80`, `443` | `80`, `443`    | Public HTTP/HTTPS entrypoint (`https://my-eshop.duckdns.org`) |
+| **Reverse Proxy**   | NPM Admin UI        | `npm`                 | `81`        | `81`           | Web dashboard for proxy & SSL management                      |
+| **Production**      | Frontend            | `eshop-frontend-prod` | `3000`      | `80`           | Internal upstream behind NPM (`Force SSL` enabled)            |
+| **Production**      | Backend             | `eshop-backend-prod`  | `8080`      | `8080`         | Production NestJS REST API                                    |
+| **Dev / Preview**   | Frontend            | `eshop-frontend-dev`  | `5173`      | `80`           | Preview UI build                                              |
+| **Dev / Preview**   | Backend             | `eshop-backend-dev`   | `8081`      | `8080`         | Preview NestJS REST API                                       |
 
 ### SSL / HTTPS & Reverse Proxy Architecture
 
