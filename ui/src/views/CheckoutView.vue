@@ -300,7 +300,7 @@ const handleSubmit = async () => {
       clearCart();
 
       setTimeout(() => {
-        router.push(data.redirect || '/');
+        router.push('/');
       }, 3000);
     } else {
       isSuccess.value = false;

@@ -75,7 +75,6 @@ export class OrdersService {
       status: 'success',
       orderId,
       message: 'Your order has been placed successfully! Redirecting...',
-      redirect: '/',
     };
   }
 }

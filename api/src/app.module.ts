@@ -15,7 +15,11 @@ import { OrdersModule } from './orders/orders.module.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const rawUrl = config.get<string>('DB_URL') ?? '';
-        const parsed = new URL(rawUrl.replace(/^jdbc:/, ''));
+        if (!rawUrl) {
+          throw new Error('Missing DB_URL environment variable');
+        }
+
+        const parsed = new URL(rawUrl);
 
         return {
           type: 'mysql',

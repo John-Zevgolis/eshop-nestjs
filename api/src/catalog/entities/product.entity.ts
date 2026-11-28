@@ -5,7 +5,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { Category } from './category.entity.js';
+import { Category } from './category.entity.js';
 
 @Entity('products')
 export class Product {
@@ -35,7 +35,7 @@ export class Product {
   @Column({ name: 'category_id', type: 'int', nullable: true })
   categoryId: number | null;
 
-  @ManyToOne('Category', 'products')
+  @ManyToOne(() => Category)
   @JoinColumn({ name: 'category_id' })
   category: Category;
 }
