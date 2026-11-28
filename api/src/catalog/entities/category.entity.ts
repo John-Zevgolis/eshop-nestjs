@@ -9,6 +9,6 @@ export class Category {
   @Column({ length: 100 })
   name: string;
 
-  @OneToMany(() => Product, (product) => product.category)
+  @OneToMany('Product', (product: Product) => product.category)
   products: Product[];
 }
