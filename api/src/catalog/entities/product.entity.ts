@@ -5,7 +5,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Category } from './category.entity.js';
+import type { Category } from './category.entity.js';
 
 @Entity('products')
 export class Product {
