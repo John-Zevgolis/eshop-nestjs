@@ -35,7 +35,7 @@ export class Product {
   @Column({ name: 'category_id', type: 'int', nullable: true })
   categoryId: number | null;
 
-  @ManyToOne('Category', (category: Category) => category.products)
+  @ManyToOne('Category', 'products')
   @JoinColumn({ name: 'category_id' })
   category: Category;
 }
